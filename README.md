@@ -1,6 +1,6 @@
 # WIDE: ML calibration of CO₂ rovibrational energy levels
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24422946.svg)](https://doi.org/10.5281/zenodo.24422946)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXXX)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 ![LightGBM](https://img.shields.io/badge/model-LightGBM-2ea44f.svg)
@@ -20,16 +20,18 @@ Two validation schemes are run:
 
 | File | Description |
 |---|---|
-| `WIDE_Random.ipynb` | Complete WIDE and Random training and prediction code (five cells) |
-| `requirements.txt` | Package versions used for the published results |
+| `WIDE_Random.ipynb` | Complete WIDE and Random training and prediction code. It also lists the Ames assignments changed during data construction and the four MARVEL references set aside |
+| `requirements.txt` | Package versions used to verify the published results |
 | `CITATION.cff` | Citation metadata |
 
-The data files are archived on Zenodo, [doi:10.5281/zenodo.24422946](https://doi.org/10.5281/zenodo.24422946):
+The data files are archived on Zenodo, [doi:10.5281/zenodo.XXXXXXXX](https://doi.org/10.5281/zenodo.XXXXXXXX):
 
 | File | Description |
 |---|---|
-| `Input.csv` | 942,021 levels with *J* ≤ 123 and *v*₁+*v*₂+*v*₃ ≤ 8, matched between Ames-2021 and CDSD (AFGL labels from CDSD), with MARVEL energies where available |
-| `Predictions.csv` | The same rows and columns, followed by `WIDE_Predictions`, `Ran_Predictions` and `MARVEL_Distance` |
+| `Input.csv` | 942,022 levels with *J* ≤ 123 and *v*₁+*v*₂+*v*₃ ≤ 8, matched between Ames-2021 and CDSD (AFGL labels from CDSD): 48,166 with MARVEL energies and 893,856 inferred |
+| `Predictions.csv` | The same rows and columns, followed by `WIDE_Predictions`, `Ran_Predictions`, `MARVEL_Distance` and `Quality_Flag` |
+| `WIDE_Random.ipynb` | The notebook in this repository |
+| `README.txt` | Reproduction instructions, column guide and SHA-256 checksums |
 
 ## Quick start
 
@@ -39,22 +41,35 @@ cd WIDE-CO2
 python -m pip install -r requirements.txt
 ```
 
-1. Download `Input.csv` from [Zenodo](https://doi.org/10.5281/zenodo.24422946) into the repository folder.
-2. Open `WIDE_Random.ipynb` in Jupyter Notebook or JupyterLab, started from this folder.
-3. Run the five cells from top to bottom.
+1. Download `Input.csv` and `Predictions.csv` from [Zenodo](https://doi.org/10.5281/zenodo.XXXXXXXX) into the repository folder. Do not open and re-save them in a spreadsheet application.
+2. Start JupyterLab from this folder and open `WIDE_Random.ipynb`.
+3. Choose **Kernel > Restart Kernel and Run All Cells**.
 
-The notebook trains 17 models (12 WIDE + 5 Random) with seed 2023 and writes `Predictions.csv`. Training takes several minutes or longer, depending on the computer. The last cell prints the level counts and MAEs against MARVEL for each isotopologue. It can be run on its own, after the first cell, to summarise an existing `Predictions.csv`.
+The notebook trains 17 models (12 WIDE + 5 Random) with seed 2023 and writes `Predictions_reproduced.csv`, leaving `Predictions.csv` unchanged. It then compares the two files and reports the largest differences. Training takes several minutes or longer, depending on the computer. To see the scores without training, run only the first and last code cells.
 
-With the pinned versions, the pooled MAEs against MARVEL should be close to:
+The pooled MAEs against MARVEL, over the 48,166 known levels, are:
 
 | | MAE (cm⁻¹) |
 |---|---|
-| WIDE, seed 2023 | 0.00359 |
-| Random, seed 2023 | 0.00175 |
-| Ames-2021 (baseline) | 0.02089 |
-| CDSD-296 (reference) | 0.00144 |
+| WIDE, seed 2023 | 0.003511 |
+| Random, seed 2023 | 0.001447 |
+| Ames-2021 (baseline) | 0.02075 |
+| CDSD-296 (reference) | 0.00143 |
 
-Other package versions or hardware can produce small numerical differences. For the closest match, keep the default eight threads.
+Across seeds 2023–2027, the paper reports 0.003434 ± 0.000044 cm⁻¹ for WIDE and 0.001552 ± 0.000155 cm⁻¹ for Random. Other package versions or hardware can change the last digits. The published run was verified with Python 3.12 and six CPU threads.
+
+## Provisional levels
+
+Four states remain in the catalogue as inferred levels. Their MARVEL references were excluded from fitting, early stopping and evaluation, and their predictions are flagged in `Quality_Flag`:
+
+| ISO | Label | Quality_Flag |
+|---|---|---|
+| 628 | 35-5-1-1-1-2-f | Assignment_review |
+| 628 | 37-4-1-1-1-3-f | Transition_review |
+| 828 | 33-1-2-2-1-2-e | Uncertain_reference |
+| 828 | 34-1-2-2-1-2-f | Uncertain_reference |
+
+All other rows are flagged `Standard`, which does not guarantee accuracy.
 
 ## Data columns
 
@@ -67,10 +82,11 @@ Other package versions or hardware can produce small numerical differences. For 
 | `J`, `v1`, `v2`, `l2`, `v3`, `r`, `p` | AFGL quantum numbers; *r* is the Fermi rank, *p* the e/f parity, and ℓ₂ = *v*₂ |
 | `EAmes` | Original Ames-2021 variational energy (cm⁻¹) |
 | `ECDSD` | CDSD energy (cm⁻¹), used for comparison only |
-| `EMARVEL` | MARVEL energy (cm⁻¹); blank if not measured |
+| `EMARVEL` | MARVEL energy (cm⁻¹); blank if not measured or set aside |
 | `Unc`, `Trs` | MARVEL uncertainty (cm⁻¹) and number of transitions |
 | `WIDE_Predictions`, `Ran_Predictions` | Corrected energies E<sub>Ames</sub> + ΔÊ (cm⁻¹), seed 2023 |
-| `MARVEL_Distance` | Distance to the nearest measured band (see below) |
+| `MARVEL_Distance` | Distance to the nearest measured vibrational triplet (see below) |
+| `Quality_Flag` | `Standard` or one of the provisional flags above |
 
 MARVEL energies are never substituted for predictions: every row has both predictions, including measured levels. To identify measured levels, check whether `EMARVEL` is present.
 
@@ -88,7 +104,9 @@ In both schemes, each training set is split 80/20 for fitting and early stopping
 
 ## Configuration
 
-All settings are in the first cell: the directory (`Path.cwd()` by default), file names, quantum-number columns, parity map, isotope masses, seed and LightGBM parameters. The benchmark settings are Huber loss with α = 0.02 cm⁻¹, learning rate 0.05, maximum depth 4, at least 10 levels per leaf, and early stopping after 200 rounds without improvement, with up to 50,000 trees.
+All settings are in the first code cell: the directory (`Path.cwd()` by default), file names, quantum-number columns, parity map, isotope masses, seed and LightGBM parameters. The benchmark settings are Huber loss with α = 0.02 cm⁻¹, learning rate 0.05, maximum depth 4, at least 10 levels per leaf, and early stopping after 200 rounds without improvement, with up to 50,000 trees.
+
+The five-seed summaries, hyperparameter search, multiple-isotopologue and band-withholding tests and error-injection analyses are separate from this notebook.
 
 ## Citation
 
